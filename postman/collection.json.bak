@@ -1,0 +1,348 @@
+{
+	"info": {
+		"_postman_id": "neonize-backend-api-v2",
+		"name": "Neonize Backend API v2 - Tenant-Scoped",
+		"description": "Tenant-scoped multi-tenancy with single-user-per-tenant architecture",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "neonize",
+			"description": "Neonize Backend API - Tenant-scoped multi-tenancy platform",
+			"item": [
+				{
+					"name": "1. Tenant Authentication",
+					"description": "NEW: Tenant-scoped authentication endpoints for single-user-per-tenant architecture",
+			"item": [
+				{
+					"name": "1.1 Tenant Signup (Create New Tenant)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"My Company\",\n  \"email\": \"admin@mycompany.com\",\n  \"password\": \"SecurePassword@123\",\n  \"password2\": \"SecurePassword@123\",\n  \"domain_url\": \"mycompany.example.com\",\n  \"schema_name\": \"mycompany\",\n  \"description\": \"Optional company description\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/tenant-signup/",
+							"host": ["{{base_url}}"],
+							"path": ["auth", "tenant-signup"]
+						},
+						"description": "Create a new tenant account with single user credentials and auto-created schema.\n\nThis endpoint is public (no authentication required).\n\nRequired fields:\n- name: Company name\n- email: Tenant admin email (must be unique)\n- password: Tenant password (min 8 chars)\n- password2: Password confirmation (must match)\n- domain_url: Domain for tenant (e.g., company.example.com, must be unique)\n- schema_name: PostgreSQL schema name (e.g., company, must be unique)\n\nOptional fields:\n- description: Company description\n\nResponse includes:\n- id: Tenant ID\n- name, email, domain_url, schema_name\n- message: Success message with access URL\n\nNext step: Use domain_url to access tenant-scoped endpoints"
+					}
+				},
+				{
+					"name": "1.2 Tenant Login (Get Access Token)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"admin@mycompany.com\",\n  \"password\": \"SecurePassword@123\"\n}"
+						},
+						"url": {
+							"raw": "{{tenant_base_url}}/auth/tenant-login/",
+							"host": ["{{tenant_base_url}}"],
+							"path": ["auth", "tenant-login"]
+						},
+						"description": "Login to tenant account from the tenant's domain.\n\nIMPORTANT: This request must be made from the tenant's domain (set {{tenant_base_url}} to match the tenant's domain_url)\n\nExample: If tenant domain is \"mycompany.example.com\", use:\n  {{tenant_base_url}} = http://mycompany.example.com:8000/api\n\nRequired fields:\n- email: Tenant admin email\n- password: Tenant password\n\nResponse includes:\n- access: JWT access token (use in Authorization header)\n- refresh: JWT refresh token (for token refresh)\n- tenant: Tenant details (id, name, email, domain_url, schema_name)\n\nToken claims include:\n- tenant_id: Current tenant ID\n- schema_name: Current tenant schema\n- email: Tenant email\n\nNext step: Store access token in {{access_token}} and use for subsequent requests"
+					}
+				},
+				{
+					"name": "1.3 Refresh Access Token",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"refresh\": \"{{refresh_token}}\"\n}"
+						},
+						"url": {
+							"raw": "{{tenant_base_url}}/auth/token/refresh/",
+							"host": ["{{tenant_base_url}}"],
+							"path": ["auth", "token", "refresh"]
+						},
+						"description": "Generate a new access token using a valid refresh token.\n\nUse this when your access token expires (typically after 60 minutes).\n\nRequired fields:\n- refresh: Your refresh token from login\n\nResponse includes:\n- access: New JWT access token"
+					}
+				}
+			]
+		},
+		{
+			"name": "2. WhatsApp Integration (Tenant-Scoped)",
+			"description": "WhatsApp account management for the current tenant. All operations are scoped to the tenant identified by the request domain.",
+			"item": [
+				{
+					"name": "2.1 List WhatsApp Accounts",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{tenant_base_url}}/integrations/whatsapp-accounts/",
+							"host": ["{{tenant_base_url}}"],
+							"path": ["integrations", "whatsapp-accounts"]
+						},
+						"description": "Get all WhatsApp accounts for the current tenant.\n\nAuthentication: Required (use access token from login)\n\nAccess scope: Only returns accounts for the current tenant\n\nResponse: Array of WhatsApp accounts with:\n- id, tenant_id, phone_number\n- session_id, status, qr_code_data\n- created_at, last_connected, updated_at"
+					}
+				},
+				{
+					"name": "2.2 Create WhatsApp Account",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"phone_number\": \"+1234567890\",\n  \"session_id\": \"neonize-session-unique-id\"\n}"
+						},
+						"url": {
+							"raw": "{{tenant_base_url}}/integrations/whatsapp-accounts/",
+							"host": ["{{tenant_base_url}}"],
+							"path": ["integrations", "whatsapp-accounts"]
+						},
+						"description": "Create a new WhatsApp account connection for the current tenant.\n\nAuthentication: Required\n\nThe tenant is automatically set to the current tenant from request domain.\n\nRequired fields:\n- phone_number: WhatsApp phone number (e.g., +1234567890)\n- session_id: Neonize session identifier\n\nOptional fields:\n- status: Account status (DISCONNECTED, CONNECTING, CONNECTED) - defaults to DISCONNECTED\n- qr_code_data: Initial QR code data\n\nResponse: Created WhatsApp account object"
+					}
+				},
+				{
+					"name": "2.3 Get WhatsApp Account Details",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{tenant_base_url}}/integrations/whatsapp-accounts/1/",
+							"host": ["{{tenant_base_url}}"],
+							"path": ["integrations", "whatsapp-accounts", "1"]
+						},
+						"description": "Get details of a specific WhatsApp account.\n\nAuthentication: Required\n\nAccess scope: Can only access accounts belonging to current tenant\n\nResponse: WhatsApp account object with full details"
+					}
+				},
+				{
+					"name": "2.4 Update WhatsApp Account",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"phone_number\": \"+1234567890\",\n  \"session_id\": \"updated-session-id\"\n}"
+						},
+						"url": {
+							"raw": "{{tenant_base_url}}/integrations/whatsapp-accounts/1/",
+							"host": ["{{tenant_base_url}}"],
+							"path": ["integrations", "whatsapp-accounts", "1"]
+						},
+						"description": "Update WhatsApp account details.\n\nAuthentication: Required\n\nAccess scope: Can only update accounts belonging to current tenant\n\nFields can be updated:\n- phone_number\n- session_id"
+					}
+				},
+				{
+					"name": "2.5 Update Account Status",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"status\": \"CONNECTING\"\n}"
+						},
+						"url": {
+							"raw": "{{tenant_base_url}}/integrations/whatsapp-accounts/1/update_status/",
+							"host": ["{{tenant_base_url}}"],
+							"path": [
+								"integrations",
+								"whatsapp-accounts",
+								"1",
+								"update_status"
+							]
+						},
+						"description": "Update the connection status of a WhatsApp account.\n\nAuthentication: Required\n\nStatus values:\n- DISCONNECTED: Not connected to WhatsApp\n- CONNECTING: QR code displayed, awaiting scan\n- CONNECTED: Successfully authenticated\n\nResponse: Updated WhatsApp account object"
+					}
+				},
+				{
+					"name": "2.6 Update QR Code Data",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"qr_code_data\": \"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==\"\n}"
+						},
+						"url": {
+							"raw": "{{tenant_base_url}}/integrations/whatsapp-accounts/1/update_qr_code/",
+							"host": ["{{tenant_base_url}}"],
+							"path": [
+								"integrations",
+								"whatsapp-accounts",
+								"1",
+								"update_qr_code"
+							]
+						},
+						"description": "Update the QR code data for a WhatsApp account.\n\nAuthentication: Required\n\nRequired fields:\n- qr_code_data: Base64-encoded QR code image (typically from Neonize worker)\n\nResponse: Updated WhatsApp account object"
+					}
+				},
+				{
+					"name": "2.7 Get Active Accounts",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{tenant_base_url}}/integrations/whatsapp-accounts/active/",
+							"host": ["{{tenant_base_url}}"],
+							"path": [
+								"integrations",
+								"whatsapp-accounts",
+								"active"
+							]
+						},
+						"description": "Get only active (CONNECTED) WhatsApp accounts for the current tenant.\n\nAuthentication: Required\n\nAccess scope: Only returns CONNECTED accounts for current tenant\n\nResponse: Array of active WhatsApp accounts"
+					}
+				},
+				{
+					"name": "2.8 Get Accounts by Status",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{tenant_base_url}}/integrations/whatsapp-accounts/by_status/?status=CONNECTING",
+							"host": ["{{tenant_base_url}}"],
+							"path": [
+								"integrations",
+								"whatsapp-accounts",
+								"by_status"
+							],
+							"query": [
+								{
+									"key": "status",
+									"value": "CONNECTING"
+								}
+							]
+						},
+						"description": "Get WhatsApp accounts filtered by status for the current tenant.\n\nAuthentication: Required\n\nQuery parameters:\n- status: DISCONNECTED, CONNECTING, or CONNECTED (required)\n\nAccess scope: Only returns accounts for current tenant\n\nResponse: Array of WhatsApp accounts matching the status"
+					}
+				},
+				{
+					"name": "2.9 Delete WhatsApp Account",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{tenant_base_url}}/integrations/whatsapp-accounts/1/",
+							"host": ["{{tenant_base_url}}"],
+							"path": ["integrations", "whatsapp-accounts", "1"]
+						},
+						"description": "Delete a WhatsApp account.\n\nAuthentication: Required\n\nAccess scope: Can only delete accounts belonging to current tenant\n\nResponse: 204 No Content (success) or 404 Not Found"
+					}
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8000/api",
+			"type": "string"
+		},
+		{
+			"key": "tenant_base_url",
+			"value": "http://tenant1.example.com:8000/api",
+			"type": "string"
+		},
+		{
+			"key": "access_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "refresh_token",
+			"value": "",
+			"type": "string"
+		}
+	]
+}

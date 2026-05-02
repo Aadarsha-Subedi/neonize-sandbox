@@ -1,0 +1,445 @@
+{
+	"info": {
+		"_postman_id": "neonize-backend-api-v3",
+		"name": "Neonize Backend API v3 - Path-Based Tenant Routing",
+		"description": "Path-based multi-tenancy with single-user-per-tenant architecture. Tenant APIs accessed via /api/<schema_name>/ URLs.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "neonize",
+			"description": "Neonize Backend API - Path-based multi-tenancy platform",
+			"item": [
+				{
+					"name": "1. Tenant Authentication",
+					"description": "Tenant authentication endpoints using path-based routing",
+					"item": [
+						{
+							"name": "1.1 Tenant Signup (Create New Tenant)",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"name\": \"My Company\",\"email\": \"admin@mycompany.com\",\"password\": \"SecurePassword@123\",\"password2\": \"SecurePassword@123\",\"domain_url\": \"localhost\",\"schema_name\": \"mycompany\",\"description\": \"Optional company description\"}"
+								},
+								"url": {
+									"raw": "{{base_url}}/auth/tenant-signup/",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"auth",
+										"tenant-signup"
+									]
+								},
+								"description": "Create a new tenant account with single user credentials and auto-created schema.\n\nThis endpoint is public (no authentication required).\n\nRequired fields:\n- name: Company name\n- email: Tenant admin email (must be unique)\n- password: Tenant password (min 8 chars)\n- password2: Password confirmation (must match)\n- domain_url: Domain for tenant (can be any value, e.g., localhost)\n- schema_name: PostgreSQL schema name (e.g., mycompany, must be unique)"
+							}
+						},
+						{
+							"name": "1.2 Tenant Login (Get Access Token) - Public",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"email\": \"admin@mycompany.com\",\"password\": \"SecurePassword@123\"}"
+								},
+								"url": {
+									"raw": "{{base_url}}/auth/tenant-login/",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"auth",
+										"tenant-login"
+									]
+								},
+								"description": "Login to tenant account using email and password.\n\nThis is a public endpoint that doesn't require tenant context."
+							}
+						},
+						{
+							"name": "1.3 Tenant Login (Get Access Token) - Tenant-Scoped",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"email\": \"admin@mycompany.com\",\"password\": \"SecurePassword@123\"}"
+								},
+								"url": {
+									"raw": "{{base_url}}/{{schema_name}}/auth/tenant-login/",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"{{schema_name}}",
+										"auth",
+										"tenant-login"
+									]
+								},
+								"description": "Login to tenant account from within the tenant's schema context.\n\nThis is an alternative tenant-scoped endpoint accessed via /api/<schema_name>/auth/tenant-login/"
+							}
+						},
+						{
+							"name": "1.4 Refresh Access Token",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"refresh\": \"{{refresh_token}}\"}"
+								},
+								"url": {
+									"raw": "{{base_url}}/{{schema_name}}/auth/token/refresh/",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"{{schema_name}}",
+										"auth",
+										"token",
+										"refresh"
+									]
+								},
+								"description": "Generate a new access token using a valid refresh token."
+							}
+						}
+					]
+				},
+				{
+					"name": "2. WhatsApp Integration (Tenant-Scoped)",
+					"description": "WhatsApp account management for the current tenant. All operations are scoped to the tenant identified by the path schema_name.",
+					"item": [
+						{
+							"name": "2.1 List WhatsApp Accounts",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{access_token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/{{schema_name}}/integrations/whatsapp-accounts/",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"{{schema_name}}",
+										"integrations",
+										"whatsapp-accounts"
+									]
+								},
+								"description": "Get all WhatsApp accounts for the current tenant.\n\nEndpoint: /api/<schema_name>/integrations/whatsapp-accounts/"
+							}
+						},
+						{
+							"name": "2.2 Create WhatsApp Account",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{access_token}}",
+										"type": "text"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"phone_number\": \"+1234567890\",\"session_id\": \"neonize-session-unique-id\"}"
+								},
+								"url": {
+									"raw": "{{base_url}}/{{schema_name}}/integrations/whatsapp-accounts/",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"{{schema_name}}",
+										"integrations",
+										"whatsapp-accounts"
+									]
+								},
+								"description": "Create a new WhatsApp account connection for the current tenant."
+							}
+						},
+						{
+							"name": "2.3 Get WhatsApp Account Details",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{access_token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/{{schema_name}}/integrations/whatsapp-accounts/1/",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"{{schema_name}}",
+										"integrations",
+										"whatsapp-accounts",
+										"1"
+									]
+								},
+								"description": "Get details of a specific WhatsApp account."
+							}
+						},
+						{
+							"name": "2.4 Update WhatsApp Account",
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{access_token}}",
+										"type": "text"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"phone_number\": \"+1234567890\",\"session_id\": \"updated-session-id\"}"
+								},
+								"url": {
+									"raw": "{{base_url}}/{{schema_name}}/integrations/whatsapp-accounts/1/",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"{{schema_name}}",
+										"integrations",
+										"whatsapp-accounts",
+										"1"
+									]
+								},
+								"description": "Update WhatsApp account details."
+							}
+						},
+						{
+							"name": "2.5 Update Account Status",
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{access_token}}",
+										"type": "text"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"status\": \"CONNECTING\"}"
+								},
+								"url": {
+									"raw": "{{base_url}}/{{schema_name}}/integrations/whatsapp-accounts/1/update_status/",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"{{schema_name}}",
+										"integrations",
+										"whatsapp-accounts",
+										"1",
+										"update_status"
+									]
+								},
+								"description": "Update the connection status of a WhatsApp account."
+							}
+						},
+						{
+							"name": "2.6 Update QR Code Data",
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{access_token}}",
+										"type": "text"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"qr_code_data\": \"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==\"}"
+								},
+								"url": {
+									"raw": "{{base_url}}/{{schema_name}}/integrations/whatsapp-accounts/1/update_qr_code/",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"{{schema_name}}",
+										"integrations",
+										"whatsapp-accounts",
+										"1",
+										"update_qr_code"
+									]
+								},
+								"description": "Update the QR code data for a WhatsApp account."
+							}
+						},
+						{
+							"name": "2.7 Get Active Accounts",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{access_token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/{{schema_name}}/integrations/whatsapp-accounts/active/",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"{{schema_name}}",
+										"integrations",
+										"whatsapp-accounts",
+										"active"
+									]
+								},
+								"description": "Get only active (CONNECTED) WhatsApp accounts for the current tenant."
+							}
+						},
+						{
+							"name": "2.8 Get Accounts by Status",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{access_token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/{{schema_name}}/integrations/whatsapp-accounts/by_status/?status=CONNECTING",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"{{schema_name}}",
+										"integrations",
+										"whatsapp-accounts",
+										"by_status"
+									],
+									"query": [
+										{
+											"key": "status",
+											"value": "CONNECTING"
+										}
+									]
+								},
+								"description": "Get WhatsApp accounts filtered by status for the current tenant."
+							}
+						},
+						{
+							"name": "2.9 Delete WhatsApp Account",
+							"request": {
+								"method": "DELETE",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{access_token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/{{schema_name}}/integrations/whatsapp-accounts/1/",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"{{schema_name}}",
+										"integrations",
+										"whatsapp-accounts",
+										"1"
+									]
+								},
+								"description": "Delete a WhatsApp account."
+							}
+						}
+					]
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8000/api",
+			"type": "string",
+			"description": "Base URL for all API requests. Example: http://localhost:8000/api"
+		},
+		{
+			"key": "schema_name",
+			"value": "mycompany",
+			"type": "string",
+			"description": "Tenant schema name. Replace with the actual schema name (e.g., mycompany, tenant1). Used in path-based URLs like /api/<schema_name>/..."
+		},
+		{
+			"key": "access_token",
+			"value": "",
+			"type": "string",
+			"description": "JWT access token obtained after tenant login. Automatically filled after login."
+		},
+		{
+			"key": "refresh_token",
+			"value": "",
+			"type": "string",
+			"description": "JWT refresh token for generating new access tokens."
+		}
+	]
+}
